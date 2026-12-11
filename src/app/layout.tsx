@@ -18,7 +18,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en">
+    // suppressHydrationWarning: browser extensions add attributes to <html> before React loads.
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preload" href="/assets/jusgo-logo.png" as="image" />
         <link rel="preload" href="/assets/loader-bg.webp" as="image" />
@@ -30,7 +31,8 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         />
         <noscript><style>{`.intro-loader{display:none}`}</style></noscript>
       </head>
-      <body>
+      {/* suppressHydrationWarning: browser extensions (e.g. Grammarly) add attributes to <body> before React loads. */}
+      <body suppressHydrationWarning>
         <IntroLoader />
         <SmoothScrollProvider>{children}</SmoothScrollProvider>
         <PageTransition />

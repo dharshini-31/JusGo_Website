@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { StadiumImage } from "@/components/contact/StadiumArt";
 import { ContactForm } from "@/components/ContactForm";
 import { ScrambleText, WordReveal } from "@/components/motion/Text";
-import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_HREF } from "@/lib/contact";
+import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_HREF, gmailComposeUrl, openGmailPopup } from "@/lib/contact";
 import { EASE_EXPO } from "@/lib/motion";
 
 function Rise({ children, delay = 0, x = 0, className = "" }: { children: ReactNode; delay?: number; x?: number; className?: string }) {
@@ -29,6 +29,7 @@ function DetailCard({ icon, label, value, href, cursor }: { icon: ReactNode; lab
   return (
     <motion.a
       href={href}
+      {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer", onClick: openGmailPopup } : {})}
       data-cursor={cursor}
       whileHover={{ y: -3 }}
       transition={{ type: "spring", stiffness: 300, damping: 22 }}
@@ -76,7 +77,7 @@ export function ContactExperience() {
           <div className="mt-6 grid gap-3">
             <Rise delay={0.1}>
               <DetailCard
-                href={`mailto:${CONTACT_EMAIL}`}
+                href={gmailComposeUrl()}
                 cursor="Write"
                 label="Email us"
                 value={CONTACT_EMAIL}

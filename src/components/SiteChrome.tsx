@@ -2,7 +2,7 @@
 
 import { motion, useReducedMotion, useScroll } from "framer-motion";
 import { IconNavbar } from "@/components/IconNavbar";
-import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_HREF, SOCIAL_LINKS } from "@/lib/contact";
+import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_HREF, SOCIAL_LINKS, gmailComposeUrl, openGmailPopup } from "@/lib/contact";
 import { Magnetic } from "@/components/motion/Interactions";
 
 export function ScrollProgress() {
@@ -99,7 +99,7 @@ export function SiteFooter() {
             ))}
           </motion.nav>
           <motion.p {...RISE} transition={spring(0.28)} className="mt-4 text-xs text-white/50">
-            <a href={`mailto:${CONTACT_EMAIL}`} data-cursor="Write" className="transition-colors hover:text-[#B6FF3B]">{CONTACT_EMAIL}</a>
+            <a href={gmailComposeUrl()} target="_blank" rel="noopener noreferrer" onClick={openGmailPopup} data-cursor="Write" className="transition-colors hover:text-[#B6FF3B]">{CONTACT_EMAIL}</a>
             <span aria-hidden="true" className="mx-2 text-white/20">·</span>
             <a href={CONTACT_PHONE_HREF} className="transition-colors hover:text-[#B6FF3B]">{CONTACT_PHONE_DISPLAY}</a>
           </motion.p>

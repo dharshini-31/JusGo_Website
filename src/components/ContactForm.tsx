@@ -27,13 +27,28 @@ const FIELD_ERROR = "border-red-500 focus:shadow-[0_0_0_4px_rgba(239,68,68,0.15)
 /** Children of the form rise in one after another when it scrolls into view. */
 const ITEM = { hidden: { opacity: 0, y: 18 }, shown: { opacity: 1, y: 0 } };
 
-export function ContactForm({ email }: { email: string }) {
+/**
+ * `idPrefix` keeps field ids unique when a second copy of the form is on the page (the popup).
+ * `title` / `subtitle` replace the heading; pass `title={null}` to hide it when the container shows its own.
+ */
+export function ContactForm({
+  email,
+  idPrefix = "contact",
+  title = "Send us a message",
+  subtitle = "Tell us a little about what you need.",
+}: {
+  email: string;
+  idPrefix?: string;
+  title?: string | null;
+  subtitle?: string;
+}) {
   const reduceMotion = useReducedMotion();
   const controls = useAnimationControls();
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [sent, setSent] = useState(false);
   const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const timers = useRef<number[]>([]);
 
   useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
@@ -43,7 +58,7 @@ export function ContactForm({ email }: { email: string }) {
     if (errors[key]) setErrors((current) => ({ ...current, [key]: undefined }));
   };
 
-  const onSubmit = (event: FormEvent) => {
+  const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const next = validate(fields);
     setErrors(next);
@@ -51,29 +66,47 @@ export function ContactForm({ email }: { email: string }) {
       if (!reduceMotion) void controls.start({ x: [...SHAKE.x], transition: SHAKE.transition });
       return;
     }
-    const body = `${fields.message.trim()}\n\n${fields.name.trim()} (${fields.email.trim()})`;
-    const href = `mailto:${email}?subject=${encodeURIComponent(`Hello JusGo from ${fields.name.trim()}`)}&body=${encodeURIComponent(body)}`;
     setStatus("sending");
-    const scale = reduceMotion ? 0.2 : 1;
+    setSubmitError(null);
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: fields.name.trim(),
+          email: fields.email.trim(),
+          message: fields.message.trim(),
+        }),
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(data?.error || "Could not send your message.");
+      }
+    } catch (error) {
+      setStatus("idle");
+      setSubmitError(
+        `${error instanceof Error ? error.message : "Could not send your message."} You can also email us at ${email}.`,
+      );
+      return;
+    }
+    setStatus("done");
     timers.current.push(
-      window.setTimeout(() => setStatus("done"), 900 * scale),
       window.setTimeout(() => {
-        window.location.href = href;
         setSent(true);
         setStatus("idle");
-      }, 1500 * scale),
+      }, reduceMotion ? 150 : 700),
     );
   };
 
   const field = (key: keyof Fields, label: string, input: "input" | "textarea", type?: string) => {
     const error = errors[key];
     const common = {
-      id: `contact-${key}`,
+      id: `${idPrefix}-${key}`,
       value: fields[key],
       placeholder: " ",
       onChange: update(key),
       "aria-invalid": error ? true : undefined,
-      "aria-describedby": error ? `contact-${key}-error` : undefined,
+      "aria-describedby": error ? `${idPrefix}-${key}-error` : undefined,
       className: `${fieldClass} ${error ? FIELD_ERROR : FIELD_OK}`,
     };
     return (
@@ -87,7 +120,7 @@ export function ContactForm({ email }: { email: string }) {
             {label}
           </label>
         </div>
-        {error ? <p id={`contact-${key}-error`} role="alert" className="mt-1.5 text-xs font-medium text-red-600">{error}</p> : null}
+        {error ? <p id={`${idPrefix}-${key}-error`} role="alert" className="mt-1.5 text-xs font-medium text-red-600">{error}</p> : null}
       </motion.div>
     );
   };
@@ -125,7 +158,7 @@ export function ContactForm({ email }: { email: string }) {
           transition={{ duration: 0.6, delay: 0.7, ease: EASE_EXPO }}
           className="mt-5 font-display text-2xl font-extrabold tracking-[-0.04em] text-ink-900"
         >
-          Your email draft is ready
+          Message sent
         </motion.h3>
         <motion.p
           initial={reduceMotion ? false : { opacity: 0, y: 12 }}
@@ -133,7 +166,7 @@ export function ContactForm({ email }: { email: string }) {
           transition={{ duration: 0.6, delay: 0.85, ease: EASE_EXPO }}
           className="mt-2 max-w-sm text-sm leading-6 text-ink-900/60"
         >
-          We opened your email app with the message filled in. Press send there to reach the JusGo team.
+          Thanks for reaching out. The JusGo team has received your message and will get back to you soon.
         </motion.p>
         <button
           type="button"
@@ -158,10 +191,12 @@ export function ContactForm({ email }: { email: string }) {
         variants={{ hidden: {}, shown: { transition: { staggerChildren: 0.09, delayChildren: 0.1 } } }}
         className="space-y-4"
       >
-        <motion.div variants={ITEM} transition={{ duration: 0.6, ease: EASE_EXPO }}>
-          <h3 className="font-display text-2xl font-extrabold tracking-[-0.04em] text-ink-900">Send us a message</h3>
-          <p className="mt-1.5 text-sm leading-6 text-ink-900/55">Tell us a little about what you need.</p>
-        </motion.div>
+        {title !== null ? (
+          <motion.div variants={ITEM} transition={{ duration: 0.6, ease: EASE_EXPO }}>
+            <h3 className="font-display text-2xl font-extrabold tracking-[-0.04em] text-ink-900">{title}</h3>
+            <p className="mt-1.5 text-sm leading-6 text-ink-900/55">{subtitle}</p>
+          </motion.div>
+        ) : null}
         {field("name", "Name", "input", "text")}
         {field("email", "Email", "input", "email")}
         {field("message", "Message", "textarea")}
@@ -184,7 +219,7 @@ export function ContactForm({ email }: { email: string }) {
             ) : status === "sending" ? (
               <>
                 <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-[#071426]/25 border-t-[#071426]" />
-                Preparing…
+                Sending…
               </>
             ) : (
               <>
@@ -201,10 +236,15 @@ export function ContactForm({ email }: { email: string }) {
                     transition={{ duration: 0.35, ease: "easeOut" }}
                   />
                 </svg>
-                Ready
+                Sent
               </>
             )}
           </motion.button>
+          {submitError ? (
+            <p role="alert" className="mt-3 text-xs font-medium text-red-600">
+              {submitError}
+            </p>
+          ) : null}
         </motion.div>
       </motion.div>
     </motion.form>

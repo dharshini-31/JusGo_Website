@@ -1,9 +1,10 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import type { ReactNode } from "react";
-import { CONTACT_EMAIL } from "@/lib/contact";
+import { type ReactNode, useCallback, useState } from "react";
+import { CONTACT_EMAIL, gmailComposeUrl, openGmailPopup } from "@/lib/contact";
 import { ContactExperience } from "@/components/contact/ContactExperience";
+import { ContactModal } from "@/components/contact/ContactModal";
 import { EditorialIntro } from "@/components/contact/EditorialIntro";
 import { CardRise, FlipIn, InteractiveCard, SlideIn } from "@/components/motion/Cards";
 import { ConfettiBurst, DrawDivider, GlowShift, IconBadge } from "@/components/motion/Finale";
@@ -270,8 +271,11 @@ const CONTACT_ART = ["tennis", "football", "cricket"] as const;
 export function ContactPage() {
   const reduceMotion = useReducedMotion();
   const { ref, textStyle } = useHeroScroll();
+  const [contactOpen, setContactOpen] = useState(false);
+  const closeContact = useCallback(() => setContactOpen(false), []);
   return (
     <PageShell page="contact">
+      <ContactModal open={contactOpen} onClose={closeContact} />
       <section ref={ref} className="hero-backdrop relative isolate overflow-hidden px-5 pb-16 pt-16 text-white sm:px-8 sm:pb-20 lg:px-12 lg:pt-20">
         <HeroImage src="/assets/contact-bg.jpg" width={718} height={427} position="50% 85%" />
         <div className="grid-texture pointer-events-none absolute inset-0 opacity-50" />
@@ -293,9 +297,9 @@ export function ContactPage() {
             <p className="mx-auto mt-6 max-w-2xl text-sm leading-7 text-white/70 sm:text-base sm:leading-8">Whether you run a venue, build a booking app, or want to explore a partnership, start a conversation with the JusGo team.</p>
           </HeroItem>
           <HeroItem kind="cta" className="mt-8">
-            <Magnetic><a href={`mailto:${contactEmail}?subject=Hello%20JusGo`} data-cursor="Write" className="inline-flex items-center gap-2 rounded-full bg-jg-lime px-6 py-3.5 text-xs font-bold text-jg-950 transition-transform hover:-translate-y-0.5">
+            <Magnetic><button type="button" onClick={() => setContactOpen(true)} aria-haspopup="dialog" data-cursor="Write" className="inline-flex items-center gap-2 rounded-full bg-jg-lime px-6 py-3.5 text-xs font-bold text-jg-950 transition-transform hover:-translate-y-0.5">
               Email the JusGo team <span aria-hidden="true">↗</span>
-            </a></Magnetic>
+            </button></Magnetic>
           </HeroItem>
         </motion.div>
       </section>
@@ -322,7 +326,10 @@ export function ContactPage() {
                   <CardRise order={1} className="mt-3 flex-1"><p className="text-sm leading-6 text-white/65">{option.description}</p></CardRise>
                   <CardRise order={2} className="mt-6">
                   <a
-                    href={`mailto:${contactEmail}?subject=${encodeURIComponent(option.subject)}`}
+                    href={gmailComposeUrl(option.subject)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={openGmailPopup}
                     data-cursor="Write"
                     className="inline-flex items-center gap-2 text-xs font-bold text-[#B6FF3B] hover:text-white"
                   >
